@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactieve Stroom-Rekenhulp (2026 &amp; 2027)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #111827;
+    background: #f8fafc;
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 14px;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+  }
+  .row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sec-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--foreground, #111827);
+  }
+  .muted {
+    font-size: 11.5px;
+    color: var(--muted-foreground, #6b7280);
+  }
+
+  /* Presets & toggle pills */
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  button.pill {
+    appearance: none;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--secondary, #f3f4f6);
+    color: var(--foreground, #111827);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  button.pill:hover {
+    border-color: var(--info, #3b82f6);
+  }
+  button.pill.active {
+    background: var(--info, #2563eb);
+    border-color: var(--info, #2563eb);
+    color: #ffffff;
+  }
+
+  /* Mode tabs (2027 vs 2026) */
+  .mode-tabs {
+    display: inline-flex;
+    background: var(--secondary, #f3f4f6);
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .mode-tabs button {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground, #4b5563);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .mode-tabs button.active {
+    background: var(--info, #2563eb);
+    color: #ffffff;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+  }
+  .kpi {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: var(--radius, 10px);
+    padding: 13px 15px;
+  }
+  .kpi.kpi-win {
+    border-color: #16a34a;
+    background: #f0fdf4;
+  }
+  .kpi.kpi-lose {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground, #6b7280);
+  }
+  .kpi-val {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 2px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--muted-foreground, #6b7280);
+    font-variant-numeric: tabular-nums;
+  }
+  .c-zp { color: var(--chart-1, #ea580c); }
+  .c-vast { color: var(--info, #2563eb); }
+  .c-good { color: var(--success, #16a34a); }
+  .c-bad { color: var(--destructive, #dc2626); }
+
+  /* Controls grid */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .controls-grid { grid-template-columns: 1fr; }
+  }
+  .ctrl-col {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ctrl-col h3 {
+    font-size: 12px;
+    font-weight: 700;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .field-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .field-val {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--info, #2563eb);
+    cursor: pointer;
+  }
+  .zp-range {
+    accent-color: var(--chart-1, #ea580c) !important;
+  }
+  .num-input-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  input[type="number"] {
+    width: 100%;
+    padding: 4px 7px;
+    font-size: 12px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground, #111827);
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 6px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .mini-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  button.mini-pill {
+    appearance: none;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--card, #ffffff);
+    color: var(--foreground, #111827);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 6.5px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: all 0.12s ease;
+  }
+  button.mini-pill:hover {
+    border-color: var(--chart-1, #ea580c);
+  }
+  button.mini-pill.active {
+    background: var(--chart-1, #ea580c);
+    border-color: var(--chart-1, #ea580c);
+    color: #ffffff;
+  }
+  .hist-note {
+    font-size: 10.4px;
+    color: var(--muted-foreground, #6b7280);
+    line-height: 1.35;
+  }
+
+  /* Formulas side-by-side */
+  .formula-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  @media (max-width: 640px) {
+    .formula-grid { grid-template-columns: 1fr; }
+  }
+  .formula-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    background: #f9fafb;
+  }
+  .formula-card h4 {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .step-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .step-table td {
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--border, #e5e7eb);
+    vertical-align: top;
+  }
+  .step-table tr:last-child td {
+    border-bottom: none;
+    border-top: 1.5px solid var(--border, #9ca3af);
+    padding-top: 7px;
+    font-weight: 800;
+    font-size: 12.8px;
+  }
+  .step-table td.amt {
+    text-align: right;
+    white-space: nowrap;
+    padding-left: 8px;
+    font-weight: 600;
+  }
+  .expr {
+    display: block;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 10.7px;
+    color: var(--muted-foreground, #6b7280);
+  }
+
+  /* Break-even explanation bar */
+  .be-strip {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mono-inline {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11.2px;
+    background: var(--code-background, rgba(128,128,128,0.14));
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* Visual bar */
+  .bars-wrap {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 118px 1fr 76px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .bar-track {
+    height: 18px;
+    background: var(--secondary, #e5e7eb);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.15s ease;
+  }
+  .bar-amt {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header + Presets -->
+  <div class="panel">
+    <div class="row-between">
+      <div>
+        <div class="sec-title">Interactieve Stroom-Rekenhulp (stap-voor-stap berekening)</div>
+        <div class="muted">Pas verbruik, tarieven of contractregels aan — alle formules rekenen direct mee.</div>
+      </div>
+      <div class="mode-tabs" role="tablist">
+        <button id="mode-2027" class="active" onclick="setMode('2027')">2027 (zonder wegstrepen)</button>
+        <button id="mode-2026" onclick="setMode('2026')">2026 (met wegstrepen)</button>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="pill active" id="p-year" onclick="applyDataPreset('year')">Volledig jaar (9.258 / 2.956 kWh)</button>
+      <button class="pill" id="p-5m" onclick="applyDataPreset('5m')">Gemeten 5 mnd (2.343 / 1.509 kWh)</button>
+      <button class="pill active" id="o-innova" onclick="applyOfferPreset('innova')">Offerte: Innova (27 ct · +7 / −3 ct)</button>
+      <button class="pill" id="o-eneco" onclick="applyOfferPreset('eneco')">Markt: Eneco-achtig (28 ct · +7 / −4,3 ct)</button>
+      <button class="pill" id="o-essent" onclick="applyOfferPreset('essent')">Markt: Essent-achtig (27 ct · +6,6 / −6,2 ct)</button>
+    </div>
+  </div>
+
+  <!-- 3 KPI cards -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Zonneplan (dynamisch)</div>
+      <div class="kpi-val c-zp" id="kpi-zp">€ 3.364</div>
+      <div class="kpi-sub" id="kpi-zp-sub">~€ 280 / maand</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Vast contract (offerte)</div>
+      <div class="kpi-val c-vast" id="kpi-vast">€ 2.381</div>
+      <div class="kpi-sub" id="kpi-vast-sub">~€ 198 / maand</div>
+    </div>
+    <div class="kpi kpi-win" id="kpi-diff-card">
+      <div class="kpi-label" id="kpi-diff-label">Voordeel vast contract</div>
+      <div class="kpi-val c-good" id="kpi-diff">€ 983 goedkoper ✓</div>
+      <div class="kpi-sub" id="kpi-diff-sub">Maximumprijs vast: 37,6 ct/kWh</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls-grid">
+    <!-- Col 1: Verbruik -->
+    <div class="ctrl-col">
+      <h3>1. Verbruik &amp; teruglevering</h3>
+      <div class="field">
+        <div class="field-top"><span>Afname (kWh)</span><span class="field-val" id="v-qin">9.258 kWh</span></div>
+        <div class="num-input-row">
+          <input type="number" id="in-qin" value="9258" min="0" max="30000" step="50" oninput="recalc()" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-top"><span>Teruglevering (kWh)</span><span class="field-val" id="v-qout">2.956 kWh</span></div>
+        <div class="num-input-row">
+          <input type="number" id="in-qout" value="2956" min="0" max="20000" step="50" oninput="recalc()" />
+        </div>
+      </div>
+      <div class="muted" id="v-qnet-info">Netto afname: <strong>6.302 kWh</strong> (ratio 3,1× inkoop)</div>
+    </div>
+
+    <!-- Col 2: Zonneplan -->
+    <div class="ctrl-col">
+      <h3 class="c-zp">2. Zonneplan (dynamisch)</h3>
+      <div class="field">
+        <div class="field-top"><span>Historisch prijsjaar (quick select)</span></div>
+        <div class="mini-pills">
+          <button class="mini-pill active" id="zp-eigen" onclick="applyZpYear('eigen')">Eigen '26 (40,0 ct)</button>
+          <button class="mini-pill" id="zp-2026" onclick="applyZpYear('2026')">2026 NL (28,7 ct)</button>
+          <button class="mini-pill" id="zp-2025" onclick="applyZpYear('2025')">2025 NL (23,6 ct)</button>
+          <button class="mini-pill" id="zp-2024" onclick="applyZpYear('2024')">2024 NL (22,4 ct)</button>
+          <button class="mini-pill" id="zp-2023" onclick="applyZpYear('2023')">2023 NL (24,7 ct)</button>
+          <button class="mini-pill" id="zp-2022" onclick="applyZpYear('2022')">2022 crisis (42,4 ct)</button>
+        </div>
+        <div class="hist-note" id="zp-hist-note">Gemeten eigen gemiddelde jul–6 dec 2026 (winterzwaar).</div>
+      </div>
+      <div class="field">
+        <div class="field-top"><span>Inkoopprijs (2026-peil)</span><span class="field-val c-zp" id="v-zpin">40,0 ct/kWh</span></div>
+        <input type="range" class="zp-range" id="in-zpin" min="18" max="52" step="0.1" value="40" oninput="clearZpYearActive(); recalc()" />
+      </div>
+      <div class="field">
+        <div class="field-top"><span>Terugleverprijs (2026-peil)</span><span class="field-val" id="v-zpout">23,0 ct/kWh</span></div>
+        <input type="range" class="zp-range" id="in-zpout" min="14" max="38" step="0.1" value="23" oninput="clearZpYearActive(); recalc()" />
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="in-bonus" checked onchange="recalc()" />
+        <span>Incl. Zonnebonus 2027 (+2,0 ct/kWh)</span>
+      </label>
+    </div>
+
+    <!-- Col 3: Vast contract -->
+    <div class="ctrl-col">
+      <h3 class="c-vast">3. Vast contract (offerte)</h3>
+      <div class="field">
+        <div class="field-top"><span>All-in stroomprijs</span><span class="field-val c-vast" id="v-vp">27,0 ct/kWh</span></div>
+        <input type="range" id="in-vp" min="20" max="45" step="0.5" value="27" oninput="recalc()" />
+      </div>
+      <div class="field">
+        <div class="field-top"><span>Vergoeding terug (2027)</span><span class="field-val" id="v-vverg">7,0 ct/kWh</span></div>
+        <input type="range" id="in-vverg" min="0" max="15" step="0.2" value="7" oninput="recalc()" />
+      </div>
+      <div class="field">
+        <div class="field-top"><span>Kosten voor terugleveren</span><span class="field-val" id="v-vtlk">3,0 ct/kWh</span></div>
+        <input type="range" id="in-vtlk" min="0" max="16" step="0.1" value="3" oninput="recalc()" />
+      </div>
+      <div class="field">
+        <div class="field-top"><span>Extra vaste kosten / cashback (€)</span><span class="field-val" id="v-vextra">€ 0</span></div>
+        <input type="range" id="in-vextra" min="-300" max="200" step="10" value="0" oninput="recalc()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Step-by-Step Calculation Panel -->
+  <div class="panel">
+    <div class="row-between">
+      <div class="sec-title" id="calc-heading">Exacte stap-voor-stap berekening — 2027 (zonder wegstrepen)</div>
+      <div class="muted" id="eb-note">Energiebelasting: 2026 = 11,09 ct · 2027 = 10,65 ct (−0,44 ct)</div>
+    </div>
+
+    <div class="bars-wrap">
+      <div class="bar-row">
+        <strong class="c-zp">Zonneplan</strong>
+        <div class="bar-track"><div class="bar-fill" id="bar-zp" style="background:var(--chart-1, #ea580c); width:100%"></div></div>
+        <div class="bar-amt c-zp" id="bar-zp-txt">€ 3.364</div>
+      </div>
+      <div class="bar-row">
+        <strong class="c-vast">Vast contract</strong>
+        <div class="bar-track"><div class="bar-fill" id="bar-vast" style="background:var(--info, #2563eb); width:71%"></div></div>
+        <div class="bar-amt c-vast" id="bar-vast-txt">€ 2.381</div>
+      </div>
+    </div>
+
+    <div class="formula-grid">
+      <div class="formula-card">
+        <h4><span class="c-zp">Zonneplan (dynamisch)</span><span class="muted" id="f-zp-tag">2027-regels</span></h4>
+        <table class="step-table" id="tbl-zp"></table>
+      </div>
+      <div class="formula-card">
+        <h4><span class="c-vast">Vast contract (offerte)</span><span class="muted" id="f-vast-tag">2027-regels</span></h4>
+        <table class="step-table" id="tbl-vast"></table>
+      </div>
+    </div>
+
+    <div class="be-strip" id="be-strip"></div>
+  </div>
+
+</div>
+
+<script>
+  const EB_2026 = 0.11085;
+  const EB_2027 = 0.10650;
+  let mode = '2027';
+  let currentMonths = 12;
+
+  function fmtEur(v, sign = false) {
+    const abs = Math.abs(v);
+    const str = abs.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (v < -0.005) return '−€ ' + str;
+    if (sign && v > 0.005) return '+€ ' + str;
+    return '€ ' + str;
+  }
+  function fmtEurInt(v) {
+    const abs = Math.round(Math.abs(v));
+    const str = abs.toLocaleString('nl-NL');
+    return (v < 0 ? '−€ ' : '€ ') + str;
+  }
+  function fmtCt(v) {
+    return (v * 100).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ct';
+  }
+  function fmtKwh(v) {
+    return Math.round(v).toLocaleString('nl-NL') + ' kWh';
+  }
+
+  const ZP_YEARS = {
+    eigen: { in26: 40.0, out26: 23.0, note: 'Gemeten eigen gemiddelde jul–6 dec 2026 (winterzwaar).' },
+    '2026': { in26: 28.7, out26: 22.5, note: '2026 NL: kale EPEX 12,9 ct → 28,7 ct all-in (ongewogen; winterverbruik ligt vaak 3–8 ct hoger).' },
+    '2025': { in26: 23.6, out26: 19.5, note: '2025 NL: kale EPEX 8,7 ct → 23,6 ct all-in (recordaantal negatieve uren; winterverbruik vaak hoger).' },
+    '2024': { in26: 22.4, out26: 18.5, note: '2024 NL: kale EPEX 7,7 ct → 22,4 ct all-in (rustig/goedkoop jaar; winterverbruik vaak hoger).' },
+    '2023': { in26: 24.7, out26: 20.5, note: '2023 NL: kale EPEX 9,6 ct → 24,7 ct all-in (herstel na energiecrisis; winterverbruik vaak hoger).' },
+    '2022': { in26: 42.4, out26: 35.0, note: '2022 NL: kale EPEX 24,2 ct → 42,4 ct all-in (energiecrisis, omgerekend naar 2026-belastingpeil).' }
+  };
+
+  function clearZpYearActive() {
+    Object.keys(ZP_YEARS).forEach(k => {
+      const el = document.getElementById('zp-' + k);
+      if (el) el.classList.remove('active');
+    });
+    document.getElementById('zp-hist-note').textContent = 'Aangepast tarief (schuifregelaar).';
+  }
+
+  function applyZpYear(key) {
+    const item = ZP_YEARS[key];
+    if (!item) return;
+    Object.keys(ZP_YEARS).forEach(k => {
+      const el = document.getElementById('zp-' + k);
+      if (el) el.classList.toggle('active', k === key);
+    });
+    document.getElementById('in-zpin').value = item.in26;
+    document.getElementById('in-zpout').value = item.out26;
+    document.getElementById('zp-hist-note').textContent = item.note;
+    recalc();
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('mode-2027').classList.toggle('active', m === '2027');
+    document.getElementById('mode-2026').classList.toggle('active', m === '2026');
+    recalc();
+  }
+
+  function applyDataPreset(preset) {
+    document.getElementById('p-year').classList.toggle('active', preset === 'year');
+    document.getElementById('p-5m').classList.toggle('active', preset === '5m');
+    if (preset === 'year') {
+      document.getElementById('in-qin').value = 9258;
+      document.getElementById('in-qout').value = 2956;
+      currentMonths = 12;
+    } else {
+      document.getElementById('in-qin').value = 2343;
+      document.getElementById('in-qout').value = 1509;
+      currentMonths = 5.2;
+    }
+    recalc();
+  }
+
+  function applyOfferPreset(offer) {
+    ['innova', 'eneco', 'essent'].forEach(k => {
+      const el = document.getElementById('o-' + k);
+      if (el) el.classList.toggle('active', k === offer);
+    });
+    if (offer === 'innova') {
+      document.getElementById('in-vp').value = 27;
+      document.getElementById('in-vverg').value = 7;
+      document.getElementById('in-vtlk').value = 3;
+      document.getElementById('in-vextra').value = 0;
+    } else if (offer === 'eneco') {
+      document.getElementById('in-vp').value = 28;
+      document.getElementById('in-vverg').value = 7;
+      document.getElementById('in-vtlk').value = 4.3;
+      document.getElementById('in-vextra').value = 0;
+    } else if (offer === 'essent') {
+      document.getElementById('in-vp').value = 27;
+      document.getElementById('in-vverg').value = 6.6;
+      document.getElementById('in-vtlk').value = 6.2;
+      document.getElementById('in-vextra').value = 0;
+    }
+    recalc();
+  }
+
+  function recalc() {
+    const qIn = Math.max(0, parseFloat(document.getElementById('in-qin').value) || 0);
+    const qOut = Math.max(0, parseFloat(document.getElementById('in-qout').value) || 0);
+    const qNet = qIn - qOut;
+
+    const zpIn26 = parseFloat(document.getElementById('in-zpin').value) / 100;
+    const zpOut26 = parseFloat(document.getElementById('in-zpout').value) / 100;
+    const useBonus = document.getElementById('in-bonus').checked;
+
+    const vP = parseFloat(document.getElementById('in-vp').value) / 100;
+    const vVerg = parseFloat(document.getElementById('in-vverg').value) / 100;
+    const vTlk = parseFloat(document.getElementById('in-vtlk').value) / 100;
+    const vExtra = parseFloat(document.getElementById('in-vextra').value) || 0;
+
+    // Update control readouts
+    document.getElementById('v-qin').textContent = fmtKwh(qIn);
+    document.getElementById('v-qout').textContent = fmtKwh(qOut);
+    const ratio = qOut > 0 ? (qIn / qOut).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '× inkoop' : 'geen teruglevering';
+    document.getElementById('v-qnet-info').innerHTML = `Netto afname: <strong>${fmtKwh(qNet)}</strong> (${ratio})`;
+
+    document.getElementById('v-zpin').textContent = fmtCt(zpIn26) + '/kWh';
+    document.getElementById('v-zpout').textContent = fmtCt(zpOut26) + '/kWh';
+    document.getElementById('v-vp').textContent = fmtCt(vP) + '/kWh';
+    document.getElementById('v-vverg').textContent = fmtCt(vVerg) + '/kWh';
+    document.getElementById('v-vtlk').textContent = fmtCt(vTlk) + '/kWh';
+    document.getElementById('v-vextra').textContent = vExtra < 0 ? `−€ ${Math.abs(vExtra)} korting` : (vExtra > 0 ? `+€ ${vExtra} kosten` : '€ 0');
+
+    let zpTotal, vastTotal, beVast, beZp;
+    let zpRows = [], vastRows = [];
+
+    if (mode === '2027') {
+      const zpIn27 = Math.max(0, zpIn26 - (EB_2026 - EB_2027));
+      const kaleMarktOut = Math.max(0, (zpOut26 - EB_2026 - 0.02) / 1.21);
+      const bonus = useBonus ? 0.02 : 0;
+      const zpOut27 = kaleMarktOut + bonus;
+
+      const zpInCost = qIn * zpIn27;
+      const zpOutRev = qOut * zpOut27;
+      zpTotal = zpInCost - zpOutRev;
+
+      const vastInCost = qIn * vP;
+      const vastOutRev = qOut * vVerg;
+      const vastTlkCost = qOut * vTlk;
+      vastTotal = vastInCost - vastOutRev + vastTlkCost + vExtra;
+
+      beVast = qIn > 0 ? (zpTotal + vastOutRev - vastTlkCost - vExtra) / qIn : 0;
+      beZp = qIn > 0 ? ((vastTotal + zpOutRev) / qIn) + (EB_2026 - EB_2027) : 0;
+
+      zpRows = [
+        [`Afname (2027 EB)`, `${fmtKwh(qIn)} × ${fmtCt(zpIn27)} (${fmtCt(zpIn26)} − 0,4 ct)`, fmtEur(zpInCost)],
+        [`Kale marktprijs terug`, `(${fmtCt(zpOut26)} − 11,1 ct EB − 2,0 ct) ÷ 1,21`, `${fmtCt(kaleMarktOut)}/kWh`],
+        [`Terugleveropbrengst`, `${fmtKwh(qOut)} × ${fmtCt(zpOut27)} ${useBonus ? '(incl. 2 ct bonus)' : '(zonder bonus)'}`, fmtEur(-zpOutRev)],
+        [`Totaal Zonneplan (2027)`, `Afname − teruglevering`, fmtEur(zpTotal)]
+      ];
+
+      vastRows = [
+        [`Volledige afname`, `${fmtKwh(qIn)} × ${fmtCt(vP)}`, fmtEur(vastInCost)],
+        [`Terugleververgoeding`, `${fmtKwh(qOut)} × ${fmtCt(vVerg)}`, fmtEur(-vastOutRev)],
+        [`Kosten voor terugleveren`, `${fmtKwh(qOut)} × ${fmtCt(vTlk)}`, fmtEur(vastTlkCost, true)],
+        ...(vExtra !== 0 ? [[`Extra kosten / korting`, vExtra < 0 ? `Welkomstkorting` : `Extra vaste leveringskosten`, fmtEur(vExtra, true)]] : []),
+        [`Totaal Vast (2027)`, `Netto teruglevering: ${fmtCt(vVerg - vTlk)}/kWh`, fmtEur(vastTotal)]
+      ];
+
+      document.getElementById('calc-heading').textContent = 'Exacte stap-voor-stap berekening — 2027 (zonder wegstrepen)';
+      document.getElementById('f-zp-tag').textContent = '2027-regels';
+      document.getElementById('f-vast-tag').textContent = '2027-regels';
+      document.getElementById('be-strip').innerHTML = `
+        <div><strong>Maximumprijs vast tarief (omslagpunt 2027):</strong> <span class="mono-inline">(${fmtEur(zpTotal)} + ${fmtEur(vastOutRev)} − ${fmtEur(vastTlkCost)}${vExtra !== 0 ? (vExtra > 0 ? ' − ' + fmtEur(vExtra) : ' + ' + fmtEur(-vExtra)) : ''}) ÷ ${fmtKwh(qIn)} = <strong>${fmtCt(beVast)}/kWh</strong></span></div>
+        <div><strong>Wanneer wint Zonneplan?</strong> Pas als Zonneplan over deze periode gemiddeld onder <span class="mono-inline"><strong>${fmtCt(beZp)}/kWh</strong></span> (2026-peil) / <span class="mono-inline"><strong>${fmtCt(Math.max(0, beZp - (EB_2026 - EB_2027)))}/kWh</strong></span> (2027-peil) inkoopt.</div>
+      `;
+    } else {
+      // 2026 met saldering
+      const zpInCost = qIn * zpIn26;
+      const zpOutRev = qOut * zpOut26;
+      zpTotal = zpInCost - zpOutRev;
+
+      const saldKwh = Math.max(0, qNet);
+      const overschot = Math.max(0, -qNet);
+      const vastNetCost = saldKwh * vP;
+      const vastOverRev = overschot * vVerg;
+      const vastTlkCost = qOut * vTlk;
+      vastTotal = vastNetCost - vastOverRev + vastTlkCost + vExtra;
+
+      beVast = saldKwh > 0 ? (zpTotal + vastOverRev - vastTlkCost - vExtra) / saldKwh : 0;
+      beZp = qIn > 0 ? (vastTotal + zpOutRev) / qIn : 0;
+
+      zpRows = [
+        [`Afname`, `${fmtKwh(qIn)} × ${fmtCt(zpIn26)}`, fmtEur(zpInCost)],
+        [`Teruglevering (incl. EB & btw)`, `${fmtKwh(qOut)} × ${fmtCt(zpOut26)}`, fmtEur(-zpOutRev)],
+        [`Totaal Zonneplan (2026)`, `Afname − teruglevering`, fmtEur(zpTotal)]
+      ];
+
+      vastRows = [
+        [`Netto afname (na wegstrepen)`, `${fmtKwh(saldKwh)} (${fmtKwh(qIn)} − ${fmtKwh(qOut)}) × ${fmtCt(vP)}`, fmtEur(vastNetCost)],
+        ...(overschot > 0 ? [[`Overschot teruglevering`, `${fmtKwh(overschot)} × ${fmtCt(vVerg)}`, fmtEur(-vastOverRev)]] : []),
+        [`Kosten voor terugleveren`, `${fmtKwh(qOut)} × ${fmtCt(vTlk)}`, fmtEur(vastTlkCost, true)],
+        ...(vExtra !== 0 ? [[`Extra kosten / korting`, vExtra < 0 ? `Welkomstkorting` : `Extra vaste kosten`, fmtEur(vExtra, true)]] : []),
+        [`Totaal Vast (2026)`, `Netto afname + kosten voor terugleveren`, fmtEur(vastTotal)]
+      ];
+
+      document.getElementById('calc-heading').textContent = 'Exacte stap-voor-stap berekening — 2026 (met wegstrepen)';
+      document.getElementById('f-zp-tag').textContent = '2026-regels';
+      document.getElementById('f-vast-tag').textContent = '2026-regels';
+      document.getElementById('be-strip').innerHTML = `
+        <div><strong>Maximumprijs vast tarief (omslagpunt 2026):</strong> <span class="mono-inline">(${fmtEur(zpTotal)} − ${fmtEur(vastTlkCost)}${vExtra !== 0 ? (vExtra > 0 ? ' − ' + fmtEur(vExtra) : ' + ' + fmtEur(-vExtra)) : ''}) ÷ ${fmtKwh(saldKwh)} = <strong>${fmtCt(beVast)}/kWh</strong></span></div>
+        <div><strong>Waarom hoger dan 2027?</strong> Je deelt in 2026 maar door <strong>${fmtKwh(saldKwh)}</strong> netto i.p.v. <strong>${fmtKwh(qIn)}</strong> bruto afname.</div>
+      `;
+    }
+
+    // Render KPIs (consistent integer rounding so zp - vast = diff)
+    const rZp = Math.round(zpTotal);
+    const rVast = Math.round(vastTotal);
+    const diff = rZp - rVast;
+    const perMndLabel = currentMonths === 12 ? '/ maand (÷12)' : '/ mnd gem.';
+    document.getElementById('kpi-zp').textContent = fmtEurInt(rZp);
+    document.getElementById('kpi-zp-sub').textContent = `~${fmtEurInt(rZp / currentMonths)} ${perMndLabel}`;
+    document.getElementById('kpi-vast').textContent = fmtEurInt(rVast);
+    document.getElementById('kpi-vast-sub').textContent = `~${fmtEurInt(rVast / currentMonths)} ${perMndLabel}`;
+
+    const diffCard = document.getElementById('kpi-diff-card');
+    const diffEl = document.getElementById('kpi-diff');
+    if (diff >= 0) {
+      diffCard.className = 'kpi kpi-win';
+      document.getElementById('kpi-diff-label').textContent = 'Voordeel vast contract';
+      diffEl.className = 'kpi-val c-good';
+      diffEl.textContent = `${fmtEurInt(diff)} goedkoper ✓`;
+    } else {
+      diffCard.className = 'kpi kpi-lose';
+      document.getElementById('kpi-diff-label').textContent = 'Nadeel vast contract';
+      diffEl.className = 'kpi-val c-bad';
+      diffEl.textContent = `${fmtEurInt(-diff)} duurder ✗`;
+    }
+    document.getElementById('kpi-diff-sub').textContent = `Maximumprijs vast: ${fmtCt(beVast)}/kWh`;
+
+    // Render bars
+    const maxBar = Math.max(1, zpTotal, vastTotal);
+    document.getElementById('bar-zp').style.width = `${Math.max(2, (zpTotal / maxBar) * 100)}%`;
+    document.getElementById('bar-vast').style.width = `${Math.max(2, (vastTotal / maxBar) * 100)}%`;
+    document.getElementById('bar-zp-txt').textContent = fmtEurInt(zpTotal);
+    document.getElementById('bar-vast-txt').textContent = fmtEurInt(vastTotal);
+
+    // Render tables
+    document.getElementById('tbl-zp').innerHTML = zpRows.map(r =>
+      `<tr><td>${r[0]}<span class="expr">${r[1]}</span></td><td class="amt">${r[2]}</td></tr>`
+    ).join('');
+    document.getElementById('tbl-vast').innerHTML = vastRows.map(r =>
+      `<tr><td>${r[0]}<span class="expr">${r[1]}</span></td><td class="amt">${r[2]}</td></tr>`
+    ).join('');
+  }
+
+  recalc();
+</script>
+</body>
+</html>
